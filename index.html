@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Зима в Иннополисе: прокат, горка, каток и Новый год</title>
+<style>
+:root{--bg:#eef3f8;--card:#fff;--ink:#10233d;--mute:#56677f;--line:#cfdae6;--blue:#4E67E7;--open:#0a7a45;--shut:#b3372b;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1724;--card:#172335;--ink:#e8f0fa;--mute:#9db0c8;--line:#2b3b53;--blue:#8d9ef2;--open:#4cd393;--shut:#ff8d7f;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:20px 16px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:start}
+header{grid-column:1/-1}h1{margin:0 0 12px;font-size:clamp(28px,5vw,44px);letter-spacing:-.02em;line-height:1.1}
+h2{margin:0;font-size:20px}p{margin:6px 0}small,.m{color:var(--mute)}
+button,.b{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:8px 12px;text-decoration:none;display:inline-block}
+.p{background:#4E67E7;border-color:#4E67E7;color:#fff}.tag{display:inline-block;border:1px solid var(--blue);color:var(--blue);border-radius:99px;padding:2px 10px;font-size:14px}button[aria-pressed=true]{background:#4E67E7;border-color:#4E67E7;color:#fff}.ic{display:inline-flex;align-items:center}.ic svg{width:20px;height:20px}
+.f{display:flex;flex-wrap:wrap;gap:8px}
+#map{position:sticky;top:12px;grid-column:2;grid-row:2}
+iframe{width:100%;height:min(75vh,640px);border:0;border-radius:12px;background:var(--line)}
+article{cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+article.on{border-color:var(--blue)}
+.s{font-weight:600}.o{color:var(--open)}.c{color:var(--shut)}
+a{color:var(--blue)}summary{cursor:pointer;margin:8px 0}table{border-spacing:0}td{padding:1px 16px 1px 0}tr.t{font-weight:700}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}#map{grid-column:1;grid-row:auto;position:static}iframe{height:45vh}}
+.pr{margin:8px 0 12px}.pr td{vertical-align:top;padding-bottom:4px}.pr td:first-child{font-weight:600}
+</style></head><body><main>
+<header><h1>Зима в Иннополисе</h1><p>Прокат инвентаря, горка, каток и встреча Нового года</p>
+<div class="f" id="filters"></div>
+</header>
+<div id="list"></div>
+<div id="map"><iframe id="frame" title="Яндекс Карта с пунктами проката" allowfullscreen></iframe>
+<small><a id="ya" target="_blank" rel="noopener">Открыть в Яндекс Картах</a>, если карта не загрузилась.</small></div>
+</main>
+<script>
+const P=[
+{n:1,name:'ФанРайд',addr:'ул. Спортивная, 102',ll:[48.742090,55.747281],tel:'+78432394456',
+ about:'Лыжи, сноуборды, коньки.',
+ links:[['Telegram','https://t.me/joinchat/BZaU2UG9k9ai7ZILD52l8w']],
+ h:['8:00-22:00','10:00-21:30','9:00-21:30','9:00-21:30','9:00-21:30','9:00-23:00','8:00-23:00']},
+{n:2,name:'BOLT',addr:'ул. Спортивная, 98',ll:[48.739070,55.744945],tel:'+79520330733',
+ about:'Горные лыжи, сноуборды, одежда, шлемы, перчатки.',
+ links:[['Telegram','https://t.me/innopolis_bolt'],['Сайт','https://boltlife.ru/rent/winter/']],
+ h:['9:00-21:30','13:00-21:30','10:00-21:30','10:00-21:30','10:00-21:30','10:00-22:30','9:00-22:30'],hol:'9:00-22:30'},
+{n:3,name:'М7 Иннополис',addr:'ул. Спортивная, 101',ll:[48.738818,55.747654],tel:'+79520320888',
+ about:'Лыжи, сноуборды, коньки, экипировка. В продаже шапки Kusto.',tag:'Можно переодеться',
+ links:[],
+ h:['8:00-22:00','13:00-22:00','9:00-22:00','9:00-22:00','9:00-22:00','9:00-23:00','8:00-23:00']}];
+const D=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'],HOL=['1-1','1-2','1-3','1-4','1-5','1-6','1-7','1-8','2-23','3-8','5-1','5-9','6-12','11-4'];
+// Развлечения: ll = [долгота, широта]
+const FUN=[{n:6,name:'Встреча Нового года',ll:[48.743992,55.746040],addr:'Ярмарочная площадь',when:'31 декабря, начало в 23:00',
+ program:[['23:00','Шоу с ведущим: караоке, задания и игры'],['23:55','Новогоднее обращение Президента'],['00:00','Танцы под диджей-сет Dima Leonov'],['01:00','Танцы под диджей-сет DJ Лаврушка']]},{n:4,name:'Ледяная горка',ll:[48.745964,55.745719]},{n:5,name:'Каток',ll:[48.738208,55.747851]}];
+let cat='Все';
+const shown=()=>[...(cat!='Развлечения'?P:[]),...(cat!='Прокат'?FUN:[])];
+let sel=0;
+const $=id=>document.getElementById(id);
+const min=t=>{const[a,b]=t.split(':');return +a*60+ +b};
+function msk(){const d=new Date(Date.now()+3*36e5);return{day:d.getUTCDay(),t:d.getUTCHours()*60+d.getUTCMinutes(),m:d.getUTCMonth()+1,d:d.getUTCDate()}}
+function status(p){const x=msk(),h=(p.hol&&HOL.includes(x.m+'-'+x.d))?p.hol:p.h[x.day],[a,b]=h.split('-');
+ if(x.t>=min(a)&&x.t<min(b))return{open:true,text:'Открыто до '+b};
+ if(x.t<min(a))return{open:false,text:'Закрыто, откроется в '+a};
+ return{open:false,text:'Закрыто, завтра с '+p.h[(x.day+1)%7].split('-')[0]}}
+function map(){const all=shown(),s=all.find(p=>p.n==sel);
+ const src='https://yandex.ru/map-widget/v1/?ll='+(s?s.ll.join():'48.74210,55.74640')+'&z='+(s?17:15)+'&pt='+all.map(p=>p.ll.join()+',pm2'+(p.n==sel?'rd':'bl')+'m').join('~');
+ $('ya').href='https://yandex.ru/maps/?ll='+(s?s.ll.join():'48.74210,55.74640')+'&z='+(s?17:15)+(s?'&pt='+s.ll.join():'');
+ if($('frame').getAttribute('src')!==src)$('frame').src=src}
+const show=p=>`<button class="p" data-n="${p.n}">На карте</button>`;
+const SVG=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const TG=SVG('<path d="M21 4 3 11l6 2 2 6 3-4 5 4zM9 13l8-6"/>'),WEB=SVG('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c4 3 4 15 0 18M12 3c-4 3-4 15 0 18"/>');
+const icon=l=>`<a class="b ic" target="_blank" rel="noopener" href="${l[1]}" aria-label="${l[0]}" title="${l[0]}">${l[0]=='Telegram'?TG:WEB}</a>`;
+function render(){const x=msk(),open=[...document.querySelectorAll('details[open]')].map(e=>e.dataset.n);
+ $('filters').innerHTML=['Все','Прокат','Развлечения'].map(c=>`<button data-c="${c}" aria-pressed="${c==cat}">${c}</button>`).join('');
+ $('list').innerHTML=(cat=='Развлечения'?[]:P).map(p=>{const s=status(p);return `<article data-n="${p.n}" class="${p.n==sel?'on':''}">
+ <h2>${p.name}, прокат</h2><p class="s ${s.open?'o':'c'}">${s.text}</p><p class="m">${p.addr}</p><p>${p.about}</p>${p.tag?`<p><span class="tag">${p.tag}</span></p>`:''}
+ <div class="f">${show(p)}<a class="b" href="tel:${p.tel}">Позвонить</a>${p.links.map(icon).join('')}</div>
+ <details data-n="${p.n}" ${open.includes(''+p.n)?'open':''}><summary>Часы и контакты</summary><p class="m">${p.tel}</p><table>${[1,2,3,4,5,6,0].map(i=>`<tr class="${i==x.day?'t':''}"><td>${D[i]}</td><td>${p.h[i].replace('-','–')}</td></tr>`).join('')}</table>
+ ${p.hol?'<p>В праздники: 9:00–22:30</p>':''}</details></article>`}).join('')
+ +(cat=='Прокат'?[]:FUN).map(p=>`<article data-n="${p.n}" class="${p.n==sel?'on':''}"><h2>${p.name}</h2><p class="s o">${p.when||'Работает круглосуточно'}</p>${p.addr?`<p class="m">${p.addr}</p>`:''}${p.program?`<table class="pr">${p.program.map(e=>`<tr><td>${e[0]}</td><td>${e[1]}</td></tr>`).join('')}</table>`:''}<div class="f">${show(p)}</div></article>`).join('');
+ map()}
+document.addEventListener('click',e=>{const k=e.target.closest('[data-c]');if(k){cat=k.dataset.c;sel=0;render();return}
+ if(e.target.closest('a,summary,details'))return;const c=e.target.closest('article');if(!c)return;
+ sel=+c.dataset.n;render();if(innerWidth<=760)$('map').scrollIntoView()});
+render();setInterval(render,60000);
+</script></body></html>
